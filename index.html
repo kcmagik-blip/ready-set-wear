@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ready Set Wear - Ultimate Edition</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<style>
+/* --- CORE STYLES & DARK MODE --- */
+:root { --bg: #f4f4f9; --box-bg: white; --text: #2d3436; --border: #e0e0e0; }
+body.dark-mode { --bg: #1a1a2e; --box-bg: #16213e; --text: #e9e9e9; --border: #0f3460; }
+body { font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; flex-direction: column; align-items: center; transition: 0.3s; }
+
+/* --- THE SIDEBAR --- */
+.sidebar { position: fixed; top: 0; left: -350px; width: 300px; height: 100%; background: #2d2654; color: white; transition: 0.4s cubic-bezier(0.25, 0.1, 0.25, 1); z-index: 2000; padding: 30px; box-shadow: 5px 0 15px rgba(0,0,0,0.3); overflow-y: auto; }
+.sidebar.open { left: 0; }
+.close-btn { position: absolute; top: 20px; right: 20px; font-size: 24px; cursor: pointer; color: #ff9a9e; font-weight: bold; background: none; border: none; }
+.hamburger-btn { position: absolute; top: 25px; left: 25px; font-size: 30px; cursor: pointer; color: white; z-index: 1000; background: none; border: none; transition: 0.2s; }
+.hamburger-btn:hover { transform: scale(1.1); color: #ff9a9e; }
+.sidebar h2 { color: #a1c4fd; border-bottom: 2px solid #6c5ce7; padding-bottom: 10px; }
+.sidebar p { line-height: 1.6; font-size: 14px; color: #dcdde1; }
+.theme-btn { background: #00b894; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 20px; transition: 0.2s; }
+
+/* --- JOKE MODAL --- */
+#joke-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 9999; display: flex; justify-content: center; align-items: center; }
+.joke-box { background: white; padding: 40px; border-radius: 20px; text-align: center; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+.joke-box h2 { color: #6c5ce7; font-size: 28px; margin-top: 0; }
+.joke-btn { background: linear-gradient(135deg, #00b894, #00cec9); color: white; padding: 15px 30px; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 20px; transition: 0.2s; }
+.joke-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,184,148,0.4); }
+
+/* --- RAINBOW GHOSTING HEADER --- */
+.header-banner { background-color: #2d2654; width: 100%; padding: 45px 0; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin-bottom: 30px; position: relative; overflow: hidden; }
+.decor-sparkles { color: rgba(255, 255, 255, 0.4); font-size: 13px; letter-spacing: 10px; margin-top: 15px; text-transform: uppercase; }
+
+.dream-title { position: relative; font-family: 'Arial', sans-serif; font-weight: 900; font-size: 3.8rem; margin: 0; display: inline-block; background: linear-gradient(90deg, #ff9a9e, #fecfef, #a1c4fd, #c2e9fb); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: dream-shrink 3.5s cubic-bezier(0.25, 0.1, 0.25, 1) infinite alternate; }
+.dream-title::before, .dream-title::after { content: attr(data-text); position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; -webkit-background-clip: text; -webkit-text-fill-color: transparent; opacity: 0; }
+.dream-title::before { background-image: linear-gradient(90deg, #ff007f, #ffaa00); animation: ghost-trail-left 3.5s cubic-bezier(0.25, 0.1, 0.25, 1) infinite alternate; }
+.dream-title::after { background-image: linear-gradient(90deg, #00f2fe, #4facfe); animation: ghost-trail-right 3.5s cubic-bezier(0.25, 0.1, 0.25, 1) infinite alternate; }
+
+@keyframes dream-shrink { 0%, 15% { transform: scale(1); } 75%, 100% { transform: scale(0.65); } }
+@keyframes ghost-trail-left { 0%, 15% { transform: translate(0, 0) scale(1); opacity: 0; filter: blur(0px); } 40% { transform: translate(-25px, -15px) scale(0.85); opacity: 0.8; filter: blur(3px); } 75%, 100% { transform: translate(0, 0) scale(0.65); opacity: 0; filter: blur(0px); } }
+@keyframes ghost-trail-right { 0%, 15% { transform: translate(0, 0) scale(1); opacity: 0; filter: blur(0px); } 40% { transform: translate(25px, 15px) scale(0.85); opacity: 0.8; filter: blur(3px); } 75%, 100% { transform: translate(0, 0) scale(0.65); opacity: 0; filter: blur(0px); } }
+
+/* --- WIDER APP LAYOUT --- */
+.app-box { background: var(--box-bg); padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); width: 90%; max-width: 850px; transition: 0.3s; }
+.grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+@media(max-width: 700px) { .grid-layout { grid-template-columns: 1fr; } }
+
+.input-group { margin-bottom: 25px; text-align: left; position: relative; }
+label { font-weight: bold; color: #6c5ce7; font-size: 15px; display: block; margin-bottom: 10px;}
+input { width: 100%; padding: 16px; border-radius: 12px; border: 2px solid var(--border); background: var(--bg); color: var(--text); font-size: 16px; box-sizing: border-box; transition: 0.3s; }
+input:focus { border-color: #6c5ce7; outline: none; }
+
+/* --- GOOGLE FORMS STYLE DROPDOWN --- */
+.custom-select { position: relative; width: 100%; cursor: pointer; }
+.select-box { padding: 16px; background: var(--bg); border: 2px solid var(--border); border-radius: 12px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; transition: 0.3s; }
+.select-box:hover { border-color: #6c5ce7; }
+.dropdown-options { position: absolute; top: 100%; left: 0; width: 100%; background: var(--box-bg); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); margin-top: 5px; opacity: 0; visibility: hidden; transition: 0.2s; z-index: 100; max-height: 200px; overflow-y: auto; }
+.custom-select.active .dropdown-options { opacity: 1; visibility: visible; transform: translateY(0); }
+.option { padding: 14px 16px; border-bottom: 1px solid var(--border); transition: 0.2s; }
+.option:hover { background: #f0f0ff; color: #6c5ce7; padding-left: 20px; }
+.option:last-child { border-bottom: none; }
+
+/* --- BUTTONS & CAMERA --- */
+.btn { width: 100%; padding: 16px; border-radius: 12px; border: none; font-weight: bold; font-size: 16px; cursor: pointer; transition: 0.2s; }
+.camera-btn { background: #6c5ce7; color: white; margin-top: 10px; }
+.snap-btn { background: #00b894; color: white; margin-top: 10px; display: none; }
+.action-btn { background: linear-gradient(135deg, #6c5ce7, #a29bfe); color: white; font-size: 20px; height: 70px; margin-top: 30px; box-shadow: 0 8px 20px rgba(108, 92, 231, 0.3); }
+.action-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 25px rgba(108, 92, 231, 0.4); }
+
+.camera-container { position: relative; width: 100%; border-radius: 12px; overflow: hidden; display: none; background: #000; border: 4px solid #6c5ce7; }
+#camera-stream { width: 100%; display: block; }
+
+.gallery-container { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px; }
+.gallery-item { position: relative; width: 85px; height: 85px; }
+.gallery-img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 3px solid transparent; transition: 0.2s; }
+.gallery-img.active-scan { border-color: #00b894; transform: scale(1.05); }
+.delete-btn { position: absolute; top: -5px; right: -5px; background: #ff7675; color: white; border: none; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: bold; cursor: pointer; }
+
+/* --- DETAILED VERDICT BOX --- */
+.output { background: #eefdf9; border-left: 6px solid #00b894; padding: 25px; margin-top: 30px; border-radius: 12px; display: none; text-align: left; font-size: 16px; line-height: 1.8; color: #2d3436; }
+body.dark-mode .output { background: #1a2a3a; color: #e9e9e9; border-color: #00cec9; }
+</style>
+</head>
+<body>
+
+<div id="joke-modal">
+    <div class="joke-box">
+        <h2>🎉 Premium Access</h2>
+        <p style="font-size: 18px; color: #636e72;">Do you want to pay $0 for the subscription forever?</p>
+        <button class="joke-btn" onclick="closeJoke()">Yes, absolutely!</button>
+    </div>
+</div>
+
+<button class="hamburger-btn" onclick="toggleSidebar()">☰</button>
+<div class="sidebar" id="sidebar">
+    <button class="close-btn" onclick="toggleSidebar()">✕</button>
+    <h2>🤖 About Ready Set Wear</h2>
+    <p><strong>How to use this app:</strong><br>1. Turn on the camera and snap a photo of your clothes.<br>2. Click "Get Smart Outfit Advice" to analyze fabric type and local weather.<br>3. The app auto-detects your location for accurate weather data.<br>4. Get personalized advice based on your clothing type and temperature!</p>
+    <h2>✨ Why it's good</h2>
+    <p>This isn't just a weather app. It uses an advanced Teachable Machine Vision Model to actually <em>see</em> your fabric. It combines visual data with live global GPS weather to ensure you are never underdressed, overdressed, or freezing!</p>
+    <h2>🛠️ How it's Built</h2>
+    <p>Ready Set Wear is built with modern web technologies that work seamlessly in your browser. The app uses <strong>TensorFlow.js</strong> and <strong>Teachable Machine</strong> to run AI-powered image recognition directly on your device—no server uploads required. Real-time weather data is fetched from a weather API and combined with your GPS location for hyper-localized outfit recommendations. The responsive design adapts beautifully to any device, with a sleek dark mode option and smooth animations for an engaging user experience.</p>
+    <h2>👨‍💻 Developer</h2>
+    <p><strong>Surya Gautham Ayyagari</strong></p>
+    <h2>🎨 Customization</h2>
+    <button class="theme-btn" onclick="toggleTheme()">🌙 Toggle Dark Mode</button>
+</div>
+
+<div class="header-banner">
+    <h1 class="dream-title" data-text="Ready Set Wear">Ready Set Wear</h1>
+    <div class="decor-sparkles">✦ AI CLOTHING SCANNER ✦</div>
+</div>
+
+<div class="app-box">
+    <p style="color: #a4b0be; font-size: 15px; margin-top: 0; text-align:center; margin-bottom: 30px;">AI-Powered Outfit & Weather Assistant</p>
+
+    <div class="grid-layout">
+        <div class="left-col">
+            <div class="input-group">
+                <label>⚙️ Model Base URL (optional)</label>
+                <input type="text" id="model-url" placeholder="https://teachablemachine.withgoogle.com/models/tGQaiSO-V/" value="https://teachablemachine.withgoogle.com/models/tGQaiSO-V/">
+            </div>
+
+            <div class="input-group">
+                <label>📅 When?</label>
+                <div class="custom-select" id="day-wrapper" onclick="toggleDropdown('day-dropdown', 'day-wrapper')">
+                    <div class="select-box"><span id="day-selected">Today</span> ▼</div>
+                    <div class="dropdown-options" id="day-dropdown">
+                        <div class="option" onclick="selectOption('day', 0, 'Today')">Today</div>
+                        <div class="option" onclick="selectOption('day', 1, 'Tomorrow')">Tomorrow</div>
+                        <div class="option" onclick="selectOption('day', 2, 'In 2 Days')">In 2 Days</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <label>👤 Gender:</label>
+                <div class="custom-select" id="gender-wrapper" onclick="toggleDropdown('gender-dropdown', 'gender-wrapper')">
+                    <div class="select-box"><span id="gender-selected">Female</span> ▼</div>
+                    <div class="dropdown-options" id="gender-dropdown">
+                        <div class="option" onclick="selectOption('gender', 'female', 'Female')">Female</div>
+                        <div class="option" onclick="selectOption('gender', 'male', 'Male')">Male</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="right-col">
+            <div class="input-group">
+                <label>📸 Scan your clothes:</label>
+                <div id="cam-wrapper" class="camera-container"><video id="camera-stream" autoplay playsinline></video></div>
+                
+                <button id="start-cam-btn" class="btn camera-btn" onclick="toggleCamera()">📷 Turn On HD Camera</button>
+                
+                <button id="snap-btn" class="btn snap-btn" onclick="takePhoto()">📸 Snap Photo</button>
+                <button class="btn camera-btn" onclick="document.getElementById('file-input').click()" style="margin-top:10px;">📁 Upload Photo</button>
+                <input type="file" id="file-input" accept="image/*" style="display:none;" onchange="handleFileUpload(event)">
+                <canvas id="canvas" style="display:none;"></canvas>
+                <div id="photo-gallery" class="gallery-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align:center; margin-top:10px;">
+        <label style="margin-right:18px;"><input type="checkbox" id="offline-toggle"> Use offline mock data</label>
+        <label><input type="checkbox" id="consent-toggle"> Allow external API calls</label>
+    </div>
+
+    <button class="btn action-btn" onclick="analyzeOutfit()">✨ Get Smart Outfit Advice</button>
+    <div id="status-text" style="color: #6c5ce7; font-weight: bold; margin-top: 15px; text-align:center;">⏳ System Standby...</div>
+    <div id="result-box" class="output"></div>
+</div>
+
+<script>
+// --- UI LOGIC ---
+function closeJoke() { document.getElementById('joke-modal').style.display = 'none'; }
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function toggleTheme() { document.body.classList.toggle('dark-mode'); }
+
+// --- CUSTOM DROPDOWN LOGIC ---
+let selectedDayValue = 0;
+let selectedGenderValue = 'female';
+
+function toggleDropdown(dropId, wrapId) {
+    document.getElementById(wrapId).classList.toggle('active');
+}
+function selectOption(type, value, text) {
+    if(type === 'day') { selectedDayValue = value; document.getElementById('day-selected').innerText = text; }
+    if(type === 'gender') { selectedGenderValue = value; document.getElementById('gender-selected').innerText = text; }
+}
+
+// --- AI & CAMERA LOGIC ---
+const DEFAULT_MODEL_URL = "https://teachablemachine.withgoogle.com/models/tGQaiSO-V/";
+let model = null;
+let maxPredictions = 0;
+const video = document.getElementById('camera-stream');
+const gallery = document.getElementById('photo-gallery');
+let cameraStream = null; // Keeps track of the live video
+
+    // Simple mock model used for offline/demo mode or on load failure
+// Labels should match your model metadata: ["office","casual","Party Wear"]
+const mockModel = {
+    async predict() {
+        // return a predictable mock prediction array matching the model labels
+        return [
+            { className: 'office', probability: 0.15 },
+            { className: 'casual', probability: 0.10 },
+            { className: 'Party Wear', probability: 0.75 }
+        ];
+    },
+    getTotalClasses() { return 3; }
+};
+
+function getModelBaseURL() {
+    const input = document.getElementById('model-url');
+    return (input && input.value) ? input.value.trim() : DEFAULT_MODEL_URL;
+}
+
+async function initAI() {
+    const offline = document.getElementById('offline-toggle') && document.getElementById('offline-toggle').checked;
+    const status = document.getElementById('status-text');
+    if (offline) {
+        model = mockModel;
+        maxPredictions = model.getTotalClasses();
+        status.innerText = "⚠️ Offline mode: Using mock model";
+        return;
+    }
+
+    const base = getModelBaseURL();
+    try {
+        status.innerText = '⏳ Loading AI model...';
+        model = await tmImage.load(base + "model.json", base + "metadata.json");
+        maxPredictions = model.getTotalClasses();
+        status.innerText = "✅ AI Brain Loaded!";
+    } catch (err) {
+        console.warn('Failed to load remote model, falling back to mock.', err);
+        model = mockModel;
+        maxPredictions = model.getTotalClasses();
+        status.innerText = "⚠️ Could not load model; using mock predictions.";
+    }
+}
+
+// Initialize AI when page loads; will pick up offline toggle and model URL
+window.addEventListener('load', initAI);
+
+// Re-init model when user changes the model URL
+document.addEventListener('change', (e) => {
+    if (e.target && e.target.id === 'model-url') initAI();
+});
+
+// --- NEW CAMERA TOGGLE FUNCTION ---
+async function toggleCamera() {
+    const camBtn = document.getElementById('start-cam-btn');
+    const camWrapper = document.getElementById('cam-wrapper');
+    const snapBtn = document.getElementById('snap-btn');
+
+    if (cameraStream) {
+        // TURN CAMERA OFF
+        cameraStream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+        cameraStream = null;
+        camWrapper.style.display = 'none';
+        snapBtn.style.display = 'none';
+        camBtn.innerHTML = "📷 Turn On HD Camera";
+        camBtn.style.background = "#6c5ce7"; 
+    } else {
+        // TURN CAMERA ON
+        try {
+            cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = cameraStream;
+            camWrapper.style.display = 'block';
+            snapBtn.style.display = 'block';
+            camBtn.innerHTML = "🚫 Turn Off Camera";
+            camBtn.style.background = "#ff7675"; 
+        } catch (err) {
+            alert("Camera error. Check your browser permissions.");
+        }
+    }
+}
+
+function takePhoto() {
+    const canvas = document.getElementById('canvas');
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    const wrapper = document.createElement('div'); wrapper.className = 'gallery-item';
+    const newImg = document.createElement('img'); newImg.src = canvas.toDataURL('image/png'); newImg.className = 'gallery-img active-scan';
+    document.querySelectorAll('.gallery-img').forEach(img => img.classList.remove('active-scan'));
+    const delBtn = document.createElement('button'); delBtn.innerHTML = '✕'; delBtn.className = 'delete-btn';
+    delBtn.onclick = (e) => { e.stopPropagation(); wrapper.remove(); updateTarget(); };
+    wrapper.appendChild(newImg); wrapper.appendChild(delBtn); gallery.appendChild(wrapper);
+}
+
+function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const wrapper = document.createElement('div'); wrapper.className = 'gallery-item';
+        const newImg = document.createElement('img'); 
+        newImg.src = e.target.result; 
+        newImg.className = 'gallery-img active-scan';
+        document.querySelectorAll('.gallery-img').forEach(img => img.classList.remove('active-scan'));
+        const delBtn = document.createElement('button'); delBtn.innerHTML = '✕'; delBtn.className = 'delete-btn';
+        delBtn.onclick = (ev) => { ev.stopPropagation(); wrapper.remove(); updateTarget(); };
+        wrapper.appendChild(newImg); wrapper.appendChild(delBtn); gallery.appendChild(wrapper);
+    };
+    reader.readAsDataURL(file);
+    
+    // Reset file input so same file can be uploaded again
+    event.target.value = '';
+}
+
+function updateTarget() {
+    const imgs = document.querySelectorAll('.gallery-img');
+    if (imgs.length > 0) imgs[imgs.length-1].classList.add('active-scan');
+}
+
+// --- DEEP SPECIFIC VERDICT LOGIC ---
+async function analyzeOutfit() {
+    const activePhoto = document.querySelector('.gallery-img.active-scan');
+    if (!activePhoto) { alert("Take a photo of your clothes first!"); return; }
+
+    const resultBox = document.getElementById('result-box');
+    resultBox.style.display = 'block';
+    resultBox.innerHTML = `<strong>🔍 Running fabric analysis and detecting your location...</strong>`;
+
+    // Ensure model is available
+    if (!model) await initAI();
+    let prediction;
+    try {
+        resultBox.innerHTML = `<strong>🧠 Running AI fabric analysis...</strong>`;
+        prediction = await model.predict(activePhoto);
+    } catch (err) {
+        console.error('Model prediction error:', err);
+        resultBox.innerHTML = '❌ Failed to run AI model: ' + err.message; return;
+    }
+    let bestMatch = prediction.sort((a,b) => b.probability - a.probability)[0].className;
+    let matchLower = bestMatch.toLowerCase();
+    const offline = document.getElementById('offline-toggle') && document.getElementById('offline-toggle').checked;
+
+    // Helper to get current position as a promise with timeout
+    function getCurrentPositionPromise(timeoutMs = 10000) {
+        return new Promise((resolve, reject) => {
+            if (!navigator.geolocation) return reject(new Error('Geolocation not supported'));
+            const timeoutId = setTimeout(() => reject(new Error('Location request timed out after ' + timeoutMs + 'ms')), timeoutMs);
+            navigator.geolocation.getCurrentPosition(
+                pos => { clearTimeout(timeoutId); resolve(pos.coords); },
+                err => { clearTimeout(timeoutId); reject(err); }
+            );
+        });
+    }
+
+    let geoData, weatherData;
+    if (offline) {
+        // Mocked geocoding + weather for offline testing
+        geoData = { results: [ { latitude: 37.7749, longitude: -122.4194, name: 'San Francisco' } ] };
+        weatherData = { daily: { temperature_2m_max: [22,22,22], temperature_2m_min: [12,12,12] } };
+    } else {
+        // Ask for consent for network calls if not already given
+        const consentEl = document.getElementById('consent-toggle');
+        if (!(consentEl && consentEl.checked)) {
+            const ok = confirm('This action will access your location and call external APIs (reverse geocoding + weather). Allow these actions?');
+            if (!ok) { resultBox.innerHTML = '❌ Location or external API calls were blocked by the user.'; return; }
+            if (consentEl) consentEl.checked = true;
+        }
+
+        // Get user's current coordinates from the browser
+        let coords;
+        try {
+            resultBox.innerHTML = `<strong>📍 Requesting your location...</strong>`;
+            coords = await getCurrentPositionPromise(10000);
+            console.log('Geolocation success:', coords);
+            resultBox.innerHTML = `<strong>🔍 Analyzing clothing and weather...</strong>`;
+        } catch (err) {
+            console.error('Geolocation error:', err);
+            resultBox.innerHTML = '❌ Location failed: ' + err.message + '. Please enable location services or try offline mode.'; return;
+        }
+
+        // Reverse geocode using BigDataCloud API
+        try {
+            resultBox.innerHTML = `<strong>🌍 Looking up location name...</strong>`;
+            const revUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${coords.latitude}&longitude=${coords.longitude}&localityLanguage=en`;
+            console.log('Reverse geocode URL:', revUrl);
+            const revRes = await fetch(revUrl);
+            if (!revRes.ok) {
+                console.error('BigDataCloud API returned status:', revRes.status, revRes.statusText);
+                throw new Error(`API returned ${revRes.status}: ${revRes.statusText}`);
+            }
+            geoData = await revRes.json();
+            console.log('Reverse geocode result:', geoData);
+            if (!geoData) { 
+                resultBox.innerHTML = "❌ Could not determine your location. Try offline mode."; 
+                return; 
+            }
+            // Fallback: use city, locality, or principalSubdivision
+            geoData.results = [{
+                latitude: coords.latitude,
+                longitude: coords.longitude,
+                name: geoData.city || geoData.locality || geoData.principalSubdivision || 'Your Location'
+            }];
+        } catch (err) {
+            console.error('Reverse geocode error:', err);
+            console.log('Coords that failed:', coords);
+            resultBox.innerHTML = '❌ Reverse geocoding failed: ' + err.message + '. Try using offline mode or check your internet connection.'; 
+            return;
+        }
+
+        const { latitude, longitude } = geoData.results[0];
+        try {
+            resultBox.innerHTML = `<strong>🌤️ Fetching weather data...</strong>`;
+            const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min&timezone=auto`);
+            if (!weatherRes.ok) {
+                console.error('Weather API returned status:', weatherRes.status);
+                throw new Error(`Weather API returned ${weatherRes.status}`);
+            }
+            weatherData = await weatherRes.json();
+            console.log('Weather data:', weatherData);
+        } catch (err) {
+            console.error('Weather API error:', err);
+            resultBox.innerHTML = '❌ Failed to fetch weather: ' + err.message + '. Check your internet connection.'; return;
+        }
+    }
+
+    // Normalize location values for later use
+    let latitude = null, longitude = null, locationName = 'Unknown location';
+    if (geoData && geoData.results && geoData.results[0]) {
+        latitude = geoData.results[0].latitude;
+        longitude = geoData.results[0].longitude;
+        locationName = geoData.results[0].name || locationName;
+    }
+
+    const high = Math.round(weatherData.daily.temperature_2m_max[selectedDayValue]);
+    const avg = (high + Math.round(weatherData.daily.temperature_2m_min[selectedDayValue])) / 2;
+
+    // Use the model's top prediction as the clothing type
+    const clothingType = bestMatch; // e.g. 'office', 'casual', 'Party Wear'
+
+    // Advice rules based on clothingType and temperature
+    let advice = `✅ <strong>Looking sharp!</strong> A ${clothingType} is detected for ${locationName}.`;
+
+    if (clothingType.toLowerCase().includes('party')) {
+        if (avg < 15) {
+            advice = `🚨 <strong>Cold & Party wear mismatch.</strong> You detected <strong>${clothingType}</strong> but it's ${Math.round(avg)}°C in ${locationName}. Consider adding a warm coat or swapping to warmer festive attire.`;
+        } else {
+            advice = `✨ <strong>Perfect!</strong> Your ${clothingType} suits the ${Math.round(avg)}°C weather in ${locationName}.`;
+        }
+    } else if (clothingType.toLowerCase().includes('office')) {
+        if (avg > 28) {
+            advice = `🌞 <strong>Warm day.</strong> You detected office wear; consider light fabrics or short sleeves for ${Math.round(avg)}°C in ${locationName}.`;
+        } else if (avg < 12) {
+            advice = `🥶 <strong>Cold day.</strong> Office wear plus layers recommended for ${Math.round(avg)}°C in ${locationName}.`;
+        } else {
+            advice = `✅ <strong>Appropriate.</strong> Office attire should work fine for ${Math.round(avg)}°C in ${locationName}.`;
+        }
+    } else if (clothingType.toLowerCase().includes('casual')) {
+        if (avg < 10) {
+            advice = `🥶 <strong>Too cold for casual.</strong> Add layers or a jacket over your ${clothingType}.`;
+        } else if (avg > 30) {
+            advice = `🔥 <strong>Hot day.</strong> Casual wear is fine, but favor breathable fabrics for ${Math.round(avg)}°C.`;
+        } else {
+            advice = `😎 <strong>Nice choice.</strong> Casual wear suits the ${Math.round(avg)}°C weather in ${locationName}.`;
+        }
+    }
+
+    const tempMsg = (avg < 15) ? `🥶 <strong>It's cold (${Math.round(avg)}°C).</strong>` : `😎 <strong>Nice weather (${Math.round(avg)}°C).</strong>`;
+
+    resultBox.innerHTML = `
+        👁️ <strong>AI Scan:</strong> I am ${(prediction[0].probability * 100).toFixed(1)}% sure this is: <strong>${clothingType}</strong>.<br>
+        📍 <strong>Location:</strong> ${locationName}<br><br>
+        👔 <strong>Stylist Verdict:</strong><br>${advice}<br><br>
+        🌡️ <strong>Weather Check:</strong><br>${tempMsg}
+    `;
+}
+</script>
+</body>
+</html>
